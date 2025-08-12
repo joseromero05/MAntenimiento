@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mantenimiento Computadores - Colegio</title>
+<style>
+/* ... aquí va tu CSS (el estilo que ya te pasé) ... */
+</style>
+</head>
+<body>
+
+<p>Bienvenido, <?= htmlspecialchars($_SESSION['username']) ?> - <a href="logout.php">Cerrar sesión</a></p>
+
+<?php if($rol === 'admin'): ?>
+<h2>Agregar Nuevo Técnico</h2>
+<form method="POST" style="max-width: 400px;">
+  <label>Nombre del técnico:</label>
+  <input type="text" name="nombre_tecnico" required placeholder="Nombre completo">
+  <button type="submit" name="crear_tecnico">Agregar Técnico</button>
+</form>
+<hr>
+<?php endif; ?>
+
+<h1>Radicar Solicitud de Mantenimiento</h1>
+<form method="POST" style="max-width: 600px;">
+  <label>Tipo de mantenimiento:</label>
+  <select name="tipo_mantenimiento" required>
+    <option value="preventivo">Preventivo</option>
+    <option value="correctivo">Correctivo</option>
+  </select>
+
+  <label>Descripción del problema:</label>
+  <textarea name="descripcion" required></textarea>
+
+  <label>Asignar técnico:</label>
+  <select name="tecnico_manual" <?= $rol !== 'admin' ? 'disabled' : '' ?>>
+    <option value="automatico">Asignar automáticamente</option>
+    <?php while($t = $result_tecnicos->fetch_assoc()) : ?>
+      <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['nombre']) ?></option>
+    <?php endwhile; ?>
+  </select>
+  <?php if($rol !== 'admin'): ?>
+    <small>Solo admins pueden asignar técnicos manualmente</small>
+  <?php endif; ?>
+
+  <button type="submit" name="crear_solicitud">Radicar Solicitud</button>
+</form>
+
+<hr>
+
+<h2>Listado de Solicitudes</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Tipo</th>
+  <th>Descripción</th>
+  <th>Técnico</th>
+  <th>Estado</th>
+  <th>Fecha Solicitud</th>
+  <th>Observaciones Técnico</th>
+  <th>Observaciones Usuario</th>
+  <th>Acciones</th>
+</tr>
+</thead>
+<tbody>
+<?php while ($sol = $result_solicitudes->fetch_assoc()) : ?>
+<tr>
+  <td><?= $sol['id'] ?></td>
+  <td><?= $sol['tipo_mantenimiento'] ?></td>
+  <td><?= htmlspecialchars($sol['descripcion']) ?></td>
+  <td><?= htmlspecialchars($sol['tecnico_nombre'] ?? 'No asignado') ?></td>
+  <td><?= $sol['estado'] ?></td>
+  <td><?= $sol['fecha_solicitud'] ?></td>
+  <td><?= htmlspecialchars($sol['observacion_tecnico']) ?></td>
+  <td><?= htmlspecialchars($sol['observacion_usuario']) ?></td>
+  <td>
+    <?php
+    $puede_editar = false;
+    if ($rol === 'admin') {
+        $puede_editar = true;
+    } elseif ($rol === 'tecnico' && $sol['tecnico_id'] == $usuario_tecnico_id) {
+        $puede_editar = true;
+    }
+    ?>
+
+    <?php if ($puede_editar): ?>
+    <form method="POST" style="max-width:350px;">
+      <input type="hidden" name="id" value="<?= $sol['id'] ?>">
+      <label>Estado:</label>
+      <select name="estado">
+        <option value="pendiente" <?= $sol['estado']=='pendiente'?'selected':'' ?>>Pendiente</option>
+        <option value="en proceso" <?= $sol['estado']=='en proceso'?'selected':'' ?>>En proceso</option>
+        <option value="resuelto" <?= $sol['estado']=='resuelto'?'selected':'' ?>>Resuelto</option>
+      </select>
+
+      <?php if($rol === 'admin'): ?>
+      <label>Obs Técnico:</label>
+      <textarea name="observacion_tecnico"><?= htmlspecialchars($sol['observacion_tecnico']) ?></textarea>
+
+      <label>Obs Usuario:</label>
+      <textarea name="observacion_usuario"><?= htmlspecialchars($sol['observacion_usuario']) ?></textarea>
+      <?php endif; ?>
+
+      <button type="submit" name="actualizar_solicitud">Actualizar</button>
+    </form>
+    <?php else: ?>
+      Estado: <?= $sol['estado'] ?><br>
+      Obs Técnico: <?= htmlspecialchars($sol['observacion_tecnico']) ?><br>
+      Obs Usuario: <?= htmlspecialchars($sol['observacion_usuario']) ?>
+    <?php endif; ?>
+  </td>
+</tr>
+<?php endwhile; ?>
+</tbody>
+</table>
+
+<!-- Aquí puedes poner el reporte mensual como antes -->
+
+</body>
+</html>
